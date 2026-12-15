@@ -1,0 +1,89 @@
+name: Build ArcGIS Pro Add-in
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Determine version
+        id: ver
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF -like 'refs/tags/v*') { $raw = $env:GITHUB_REF_NAME.Substring(1) } else { $raw = "1.0.$($env:GITHUB_RUN_NUMBER)" }
+          $v = [regex]::Match($raw, '^\d+(\.\d+){0,3}').Value
+          if (-not $v) { $v = "1.0.$($env:GITHUB_RUN_NUMBER)" }
+          "version=$v" >> $env:GITHUB_OUTPUT
+          Write-Host "Version: $v"
+
+      - name: Validate Python bridge (uvx package)
+        shell: pwsh
+        run: python -m py_compile src/arcgis_pro_mcp/bridge.py
+
+      - name: Embed repository slug (for uvx config JSON)
+        shell: pwsh
+        run: Set-Content -Path src/ArcGisProMcp.AddIn/repo.txt -Value "${{ github.repository }}" -NoNewline
+
+      - name: Build add-in (Pro SDK 3.0 via NuGet)
+        run: dotnet build src/ArcGisProMcp.AddIn/ArcGisProMcp.AddIn.csproj -c Release
+
+      - name: Package .esriAddinX
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          python scripts/package_addin.py `
+            --dll "src/ArcGisProMcp.AddIn/bin/Release/net6.0-windows/ArcGisProMcp.AddIn.dll" `
+            --daml "src/ArcGisProMcp.AddIn/Config.daml" `
+            --images "src/ArcGisProMcp.AddIn/Images" `
+            --version "${{ steps.ver.outputs.version }}" `
+            --out "dist/ArcGisProMcp.esriAddinX"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ArcGisProMcp-esriAddinX
+          path: dist/ArcGisProMcp.esriAddinX
+          if-no-files-found: error
+
+      - name: Move 'latest' tag (main branch only)
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        shell: bash
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git tag -f latest
+          git push -f origin latest
+
+      - name: Release 'latest' (direct .esriAddinX download)
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Latest build
+          prerelease: true
+          make_latest: false
+          body: "Build otomatis dari branch main. Unduh ArcGisProMcp.esriAddinX lalu klik dua kali untuk memasang."
+          files: dist/ArcGisProMcp.esriAddinX
+
+      - name: Release (version tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: dist/ArcGisProMcp.esriAddinX
