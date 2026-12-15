@@ -46,7 +46,7 @@ jobs:
           $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
           $msbuild = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -find MSBuild\Current\Bin\MSBuild.exe
           if (-not $msbuild) { throw "Visual Studio MSBuild was not found." }
-          & $msbuild src/ArcGisProMcp.AddIn/ArcGisProMcp.AddIn.csproj /p:Configuration=Release
+          & $msbuild src/ArcGisProMcp.AddIn/ArcGisProMcp.AddIn.csproj /restore /p:Configuration=Release
 
       - name: Package .esriAddinX
         shell: pwsh
