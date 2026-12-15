@@ -18,7 +18,7 @@ namespace ArcGisProMcp.AddIn.Tools
             r.Add("pro_info", "ArcGIS Pro version, whether a project is open, active map and active pane.", S(""),
                 async a => await QueuedTask.Run<object>(() => new
                 {
-                    version = FrameworkApplication.Version,
+                    version = System.Diagnostics.FileVersionInfo.GetVersionInfo(typeof(FrameworkApplication).Assembly.Location).ProductVersion,
                     projectOpen = Project.Current != null,
                     projectPath = Project.Current?.Path,
                     activeMap = MapView.Active?.Map?.Name,
