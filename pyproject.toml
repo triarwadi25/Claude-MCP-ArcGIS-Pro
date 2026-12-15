@@ -1,0 +1,17 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "arcgis-pro-mcp"
+version = "1.0.0"
+description = "Bridge stdio MCP untuk Claude Desktop menuju add-in ArcGIS Pro (named pipe lokal)."
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = []
+
+[project.scripts]
+arcgis-pro-mcp = "arcgis_pro_mcp.bridge:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/arcgis_pro_mcp"]
