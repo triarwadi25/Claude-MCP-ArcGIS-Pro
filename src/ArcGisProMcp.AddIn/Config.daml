@@ -1,0 +1,68 @@
+<ArcGIS defaultAssembly="ArcGisProMcp.AddIn.dll" defaultNamespace="ArcGisProMcp.AddIn"
+        xmlns="http://schemas.esri.com/DADF/Registry"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://schemas.esri.com/DADF/Registry file:///C:/Program%20Files/ArcGIS/Pro/bin/ArcGIS.Desktop.Framework.xsd">
+
+  <AddInInfo id="{7B1E2C44-5D0A-4F0B-9B7C-3A6C2E8D1F10}" version="1.0.0" desktopVersion="3.0.36056">
+    <Name>Claude MCP for ArcGIS Pro</Name>
+    <Description>Menghubungkan Claude Desktop ke ArcGIS Pro (Model Context Protocol) untuk kontrol langsung: geoprocessing, layer, simbologi, raster, label, tabel atribut, layout, ekspor, dan database.</Description>
+    <Image>Images\AddinDesktop32.png</Image>
+    <Author>Claude MCP for ArcGIS Pro</Author>
+    <Company>Open Source</Company>
+    <Date>2026-12-14</Date>
+    <Subject>Framework</Subject>
+  </AddInInfo>
+
+  <conditions>
+    <insertCondition id="ArcGisProMcp_Running" caption="MCP server berjalan">
+      <state id="mcp_running_state"/>
+    </insertCondition>
+    <insertCondition id="ArcGisProMcp_Stopped" caption="MCP server berhenti">
+      <not>
+        <state id="mcp_running_state"/>
+      </not>
+    </insertCondition>
+  </conditions>
+
+  <modules>
+    <insertModule id="ArcGisProMcp_Module" className="McpModule" autoLoad="true" caption="Claude MCP">
+      <tabs>
+        <tab id="ArcGisProMcp_Tab" caption="Claude MCP">
+          <group refID="ArcGisProMcp_Group"/>
+        </tab>
+      </tabs>
+      <groups>
+        <group id="ArcGisProMcp_Group" caption="MCP Server" appearsOnAddInTab="false">
+          <button refID="ArcGisProMcp_StartButton" size="large"/>
+          <button refID="ArcGisProMcp_StopButton" size="large"/>
+          <button refID="ArcGisProMcp_StatusButton" size="large"/>
+          <button refID="ArcGisProMcp_ConfigButton" size="large"/>
+        </group>
+      </groups>
+      <controls>
+        <button id="ArcGisProMcp_StartButton" caption="Start" className="StartButton" loadOnClick="true"
+                condition="ArcGisProMcp_Stopped"
+                smallImage="pack://application:,,,/ArcGisProMcp.AddIn;component/Images/Start16.png"
+                largeImage="pack://application:,,,/ArcGisProMcp.AddIn;component/Images/Start32.png">
+          <tooltip heading="Start">Menjalankan MCP server di dalam ArcGIS Pro.<disabledText>Server sudah berjalan.</disabledText></tooltip>
+        </button>
+        <button id="ArcGisProMcp_StopButton" caption="Stop" className="StopButton" loadOnClick="true"
+                condition="ArcGisProMcp_Running"
+                smallImage="pack://application:,,,/ArcGisProMcp.AddIn;component/Images/Stop16.png"
+                largeImage="pack://application:,,,/ArcGisProMcp.AddIn;component/Images/Stop32.png">
+          <tooltip heading="Stop">Menghentikan MCP server dan memutus koneksi Claude.<disabledText>Server belum dijalankan.</disabledText></tooltip>
+        </button>
+        <button id="ArcGisProMcp_StatusButton" caption="Berhenti" className="StatusButton" loadOnClick="true"
+                smallImage="pack://application:,,,/ArcGisProMcp.AddIn;component/Images/StatusOff16.png"
+                largeImage="pack://application:,,,/ArcGisProMcp.AddIn;component/Images/StatusOff32.png">
+          <tooltip heading="Status koneksi">Indikator: Berhenti, Menunggu Claude, atau Terkoneksi. Klik untuk detail.</tooltip>
+        </button>
+        <button id="ArcGisProMcp_ConfigButton" caption="Konfigurasi&#10;JSON" className="ConfigButton" loadOnClick="true"
+                smallImage="pack://application:,,,/ArcGisProMcp.AddIn;component/Images/Config16.png"
+                largeImage="pack://application:,,,/ArcGisProMcp.AddIn;component/Images/Config32.png">
+          <tooltip heading="Konfigurasi JSON">Menampilkan JSON untuk claude_desktop_config.json, tombol salin, dan pengaturan.</tooltip>
+        </button>
+      </controls>
+    </insertModule>
+  </modules>
+</ArcGIS>
