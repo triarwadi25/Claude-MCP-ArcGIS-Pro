@@ -113,7 +113,7 @@ namespace ArcGisProMcp.AddIn.Core
             await OnUi(async () =>
             {
                 var existing = FrameworkApplication.Panes.OfType<IMapPane>().FirstOrDefault(p => p.MapView?.Map?.URI == map.URI);
-                if (existing != null) (existing as IPane)?.Activate();
+                if (existing != null) (existing as ArcGIS.Desktop.Framework.Contracts.Pane)?.Activate();
                 else await FrameworkApplication.Panes.CreateMapPaneAsync(map);
                 return 0;
             });
