@@ -86,3 +86,19 @@ Uji bridge tanpa Claude: `uvx --from . arcgis-pro-mcp` lalu ketik `{"jsonrpc":"2
 * **Claude tidak melihat tools** → pastikan `uvx --version` jalan di terminal, JSON sudah di config, Claude Desktop sudah di-restart, dan tombol **Start** sudah ditekan.
 * **"Pipe sudah dipakai"** → ada instance Pro lain yang menjalankan server; Stop di sana.
 * **Add-in tidak muncul** → Pro harus ditutup saat install; cek *Add-In Manager* (Project → Add-In Manager).
+
+## Pernyataan tanpa jaminan (Disclaimer)
+
+Perangkat lunak ini disediakan **"sebagaimana adanya" (as is), tanpa jaminan dalam bentuk apa pun**, baik tersurat maupun tersirat, termasuk namun tidak terbatas pada jaminan kelayakan untuk diperdagangkan, kesesuaian untuk tujuan tertentu, dan tidak adanya pelanggaran hak.
+
+Add-in ini memungkinkan Claude mengubah, memindahkan, dan menghapus data pada project ArcGIS Pro yang sedang terbuka. Penulis dan kontributor **tidak bertanggung jawab** atas kehilangan atau kerusakan data, kesalahan hasil analisis, atau kerugian lain yang timbul dari penggunaan perangkat lunak ini. Pengguna bertanggung jawab penuh atas penggunaannya.
+
+Disarankan untuk:
+- menyimpan **cadangan project dan data** sebelum menjalankan operasi besar;
+- memeriksa kembali hasil yang dibuat Claude sebelum dipakai untuk keputusan atau produk resmi;
+- mengaktifkan tool `arcpy_run` hanya jika Anda memahami risikonya, karena menjalankan kode Python bebas.
+
+ArcGIS dan ArcGIS Pro adalah merek dagang Esri. Proyek ini tidak berafiliasi dengan, tidak disponsori, dan tidak didukung oleh Esri maupun Anthropic. Penggunaan tool geoprocessing tetap mengikuti ketentuan lisensi ArcGIS Pro Anda.
+
+Dibuat oleh **SegaraGIS**.
+Instagram: https://www.instagram.com/segaragis.id/ | YouTube: https://www.youtube.com/@segaragis
