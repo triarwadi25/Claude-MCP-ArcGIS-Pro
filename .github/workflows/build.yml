@@ -41,7 +41,22 @@ jobs:
         run: Set-Content -Path src/ArcGisProMcp.AddIn/repo.txt -Value "${{ github.repository }}" -NoNewline
 
       - name: Build add-in (Pro SDK 3.0 via NuGet)
-        run: dotnet build src/ArcGisProMcp.AddIn/ArcGisProMcp.AddIn.csproj -c Release
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $msbuild = & $vswhere -latest -products "*" -requires Microsoft.Component.MSBuild -find "MSBuild\**\Bin\MSBuild.exe" |
+            Select-Object -First 1
+          if (-not $msbuild) {
+            throw "MSBuild.exe was not found. ArcGIS Pro NuGet targets require Visual Studio MSBuild."
+          }
+
+          Write-Host "Using MSBuild: $msbuild"
+          & $msbuild src/ArcGisProMcp.AddIn/ArcGisProMcp.AddIn.csproj `
+            -restore `
+            -t:Build `
+            -p:Configuration=Release `
+            -m
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Package .esriAddinX
         shell: pwsh
