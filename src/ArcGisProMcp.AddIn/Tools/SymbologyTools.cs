@@ -113,7 +113,7 @@ namespace ArcGisProMcp.AddIn.Tools
                 async a => await QueuedTask.Run<object>(() =>
                 {
                     var fl = Pro.GetFeatureLayer(Pro.GetMap(a.Str("map")), a.ReqStr("layer"));
-                    var fields = a.StrList("fields").ToArray();
+                    var fields = a.StrList("fields").ToList();
                     var def = new UniqueValueRendererDefinition(fields, Template(fl, a.Str("color"), null, 6, 1.5, 0.8), GetRamp(a.Str("color_ramp"), "Basic Random"));
                     fl.SetRenderer(fl.CreateRenderer(def));
                     return new { layer = fl.Name, renderer = "UniqueValueRenderer", fields };
