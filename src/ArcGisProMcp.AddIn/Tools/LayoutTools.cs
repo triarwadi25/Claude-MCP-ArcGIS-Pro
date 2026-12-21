@@ -45,21 +45,53 @@ namespace ArcGisProMcp.AddIn.Tools
             return f ?? throw new ToolException(string.IsNullOrWhiteSpace(name) ? "Layout tidak punya map frame." : $"Map frame '{name}' tidak ditemukan. Ada: {string.Join(", ", frames.Select(x => x.Name))}");
         }
 
-        private static object FindStyleItem(string searchMethod, string preferred)
+        private static NorthArrowStyleItem FindNorthArrowStyle(string preferred)
         {
-            var styles = Project.Current.GetItems<StyleProjectItem>().OrderBy(s => s.Name == "ArcGIS 2D" ? 0 : 1).ToList();
+            var styles = Project.Current.GetItems<StyleProjectItem>().OrderBy(x => x.Name == "ArcGIS 2D" ? 0 : 1).ToList();
             foreach (var q in new[] { preferred, "" })
                 foreach (var st in styles)
                 {
                     try
                     {
-                        var res = Rf.Invoke(st, null, new[] { searchMethod }, new object[0], new Dictionary<string, object> { ["search"] = q });
-                        var first = Rf.AsEnumerable(res).FirstOrDefault();
-                        if (first != null) return first;
+                        var r = st.SearchNorthArrows(q);
+                        if (r != null && r.Count > 0) return r.FirstOrDefault(i => string.Equals(i.Name, preferred, StringComparison.OrdinalIgnoreCase)) ?? r[0];
                     }
                     catch { }
                 }
             return null;
+        }
+
+        private static ScaleBarStyleItem FindScaleBarStyle(string preferred)
+        {
+            var styles = Project.Current.GetItems<StyleProjectItem>().OrderBy(x => x.Name == "ArcGIS 2D" ? 0 : 1).ToList();
+            foreach (var q in new[] { preferred, "" })
+                foreach (var st in styles)
+                {
+                    try
+                    {
+                        var r = st.SearchScaleBars(q);
+                        if (r != null && r.Count > 0) return r.FirstOrDefault(i => string.Equals(i.Name, preferred, StringComparison.OrdinalIgnoreCase)) ?? r[0];
+                    }
+                    catch { }
+                }
+            return null;
+        }
+
+        /// <summary>Envelope bila width/height diisi, selain itu titik (Pro menghitung ukuran default).</summary>
+        private static Geometry Place(Args a)
+        {
+            double x = a.ReqDbl("x"), y = a.ReqDbl("y");
+            if (a.Has("width") && a.Has("height"))
+                return EnvelopeBuilderEx.CreateEnvelope(x, y, x + a.Dbl("width", 0), y + a.Dbl("height", 0));
+            return MapPointBuilderEx.CreateMapPoint(x, y);
+        }
+
+        /// <summary>Legenda, north arrow, dan scale bar dibuat lewat satu perintah sejak Pro 3.0 (bukan CreateLegend/CreateNorthArrow/CreateScaleBar versi 2.x).</summary>
+        private static string AddSurround(Layout layout, Geometry geom, MapSurroundInfo info, string name)
+        {
+            var el = ElementFactory.Instance.CreateMapSurroundElement(layout, geom, info, string.IsNullOrWhiteSpace(name) ? null : name);
+            if (el == null) throw new ToolException("Elemen tidak berhasil dibuat.");
+            return el.Name;
         }
 
         private static Dictionary<string, object> Strs(string name, string text = null)
@@ -210,41 +242,40 @@ namespace ArcGisProMcp.AddIn.Tools
                     return new { updated = ge.Name };
                 }));
 
-            r.Add("layout_add_legend", "Add a legend linked to a map frame.", S("x,y,width,height", new[] { lay, ("map_frame", "string", "Map frame name (default: first)"), nm, xywh[0], xywh[1], xywh[2], xywh[3] }),
+            var optSize = new[] { ("width", "number", "Width (optional; if omitted Pro picks a default size)"), ("height", "number", "Height (optional)") };
+
+            r.Add("layout_add_legend", "Add a legend linked to a map frame. x,y = lower-left corner; width/height optional.",
+                S("x,y", new[] { lay, ("map_frame", "string", "Map frame name (default: first)"), nm, xywh[0], xywh[1], optSize[0], optSize[1] }),
                 async a => await QueuedTask.Run<object>(() =>
                 {
                     var layout = GetLayout(a.Str("layout"));
                     var frame = GetFrame(layout, a.Str("map_frame"));
-                    var x = a.ReqDbl("x"); var y = a.ReqDbl("y");
-                    var env = EnvelopeBuilderEx.CreateEnvelope(x, y, x + a.ReqDbl("width"), y + a.ReqDbl("height"));
-                    var el = Elem(layout, new[] { "CreateLegendElement", "CreateLegend" }, new object[] { layout, env, new Coordinate2D(x, y), frame }, a.Str("name"));
-                    return new { added = (el as Element)?.Name };
+                    var info = new LegendInfo { MapFrameName = frame.Name };
+                    return new { added = AddSurround(layout, Place(a), info, a.Str("name")), mapFrame = frame.Name };
                 }));
 
-            r.Add("layout_add_north_arrow", "Add a north arrow linked to a map frame.", S("x,y,width,height", new[] { lay, ("map_frame", "string", "Map frame name"), nm, xywh[0], xywh[1], xywh[2], xywh[3], ("style", "string", "Style name, e.g. 'ArcGIS North 10'") }),
+            r.Add("layout_add_north_arrow", "Add a north arrow linked to a map frame. x,y = lower-left corner; width/height optional.",
+                S("x,y", new[] { lay, ("map_frame", "string", "Map frame name (default: first)"), nm, xywh[0], xywh[1], optSize[0], optSize[1], ("style", "string", "Style name, default 'ArcGIS North 10'") }),
                 async a => await QueuedTask.Run<object>(() =>
                 {
                     var layout = GetLayout(a.Str("layout"));
                     var frame = GetFrame(layout, a.Str("map_frame"));
-                    var x = a.ReqDbl("x"); var y = a.ReqDbl("y");
-                    var env = EnvelopeBuilderEx.CreateEnvelope(x, y, x + a.ReqDbl("width"), y + a.ReqDbl("height"));
-                    var cands = new List<object> { layout, env, new Coordinate2D(x, y), frame };
-                    var style = FindStyleItem("SearchNorthArrows", a.Str("style", "ArcGIS North 10")); if (style != null) cands.Add(style);
-                    var el = Elem(layout, new[] { "CreateNorthArrowElement", "CreateNorthArrow" }, cands.ToArray(), a.Str("name"));
-                    return new { added = (el as Element)?.Name };
+                    var info = new NorthArrowInfo { MapFrameName = frame.Name };
+                    var style = FindNorthArrowStyle(a.Str("style", "ArcGIS North 10"));
+                    if (style != null) info.NorthArrowStyleItem = style;
+                    return new { added = AddSurround(layout, Place(a), info, a.Str("name")), mapFrame = frame.Name, style = style?.Name };
                 }));
 
-            r.Add("layout_add_scale_bar", "Add a scale bar linked to a map frame.", S("x,y,width,height", new[] { lay, ("map_frame", "string", "Map frame name"), nm, xywh[0], xywh[1], xywh[2], xywh[3], ("style", "string", "Style name, e.g. 'Alternating Scale Bar 1'") }),
+            r.Add("layout_add_scale_bar", "Add a scale bar linked to a map frame. x,y = lower-left corner; width/height optional.",
+                S("x,y", new[] { lay, ("map_frame", "string", "Map frame name (default: first)"), nm, xywh[0], xywh[1], optSize[0], optSize[1], ("style", "string", "Style name, default 'Alternating Scale Bar 1'") }),
                 async a => await QueuedTask.Run<object>(() =>
                 {
                     var layout = GetLayout(a.Str("layout"));
                     var frame = GetFrame(layout, a.Str("map_frame"));
-                    var x = a.ReqDbl("x"); var y = a.ReqDbl("y");
-                    var env = EnvelopeBuilderEx.CreateEnvelope(x, y, x + a.ReqDbl("width"), y + a.ReqDbl("height"));
-                    var cands = new List<object> { layout, env, new Coordinate2D(x, y), frame };
-                    var style = FindStyleItem("SearchScaleBars", a.Str("style", "Alternating Scale Bar 1")); if (style != null) cands.Add(style);
-                    var el = Elem(layout, new[] { "CreateScaleBarElement", "CreateScaleBar" }, cands.ToArray(), a.Str("name"));
-                    return new { added = (el as Element)?.Name };
+                    var info = new ScaleBarInfo { MapFrameName = frame.Name };
+                    var style = FindScaleBarStyle(a.Str("style", "Alternating Scale Bar 1"));
+                    if (style != null) info.ScaleBarStyleItem = style;
+                    return new { added = AddSurround(layout, Place(a), info, a.Str("name")), mapFrame = frame.Name, style = style?.Name };
                 }));
 
             r.Add("layout_remove_element", "Delete an element from a layout.", S("element", lay, ("element", "string", "Element name")),
